@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>小白图解：AI Agent 上下文工程</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #0f172a; color: #e2e8f0;
+    line-height: 1.8; padding: 40px 20px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { text-align:center; color:#7dd3fc; font-size:2em; margin-bottom:8px; }
+  .sub { text-align:center; color:#94a3b8; margin-bottom:40px; }
+  h2 { color:#a5b4fc; margin:50px 0 16px; font-size:1.4em; border-left:4px solid #a5b4fc; padding-left:12px; }
+  p { margin: 10px 0; }
+  .box { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:20px 24px; margin:16px 0; }
+  .tip { background:linear-gradient(135deg,#064e3b,#1e293b); border:1px solid #10b981; }
+  .warn { background:linear-gradient(135deg,#451a03,#1e293b); border:1px solid #f59e0b; }
+  .good { border:1px solid #10b981; }
+  .bad { border:1px solid #ef4444; }
+  .diagram { background:#0b1220; border:1px dashed #475569; border-radius:12px; padding:24px; margin:18px 0; overflow-x:auto; font-family:Consolas, monospace; font-size:14px; color:#93c5fd; white-space:pre; }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0; }
+  .node { background:#334155; border-radius:8px; padding:8px 14px; font-size:14px; white-space:nowrap; }
+  .node.hl { background:#2563eb; color:#fff; }
+  .node.ok { background:#059669; color:#fff; }
+  .node.no { background:#dc2626; color:#fff; }
+  .arrow { color:#64748b; font-size:18px; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid #334155; padding:10px 12px; text-align:left; }
+  th { background:#334155; color:#f1f5f9; }
+  .big { font-size:1.15em; color:#fbbf24; font-weight:bold; }
+  .emoji { font-size:1.2em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>🧠 小白图解：AI Agent 上下文工程</h1>
+<p class="sub">用最通俗的方式，理解《AI Agent上下文工程：从提示词优化到上下文压缩的全链路实践》</p>
+
+<!-- ===================== 1 ===================== -->
+<h2>一、先搞懂：AI 是怎么"思考"的？</h2>
+<div class="box">
+<p>想象 AI 是一个<b>失忆的天才专家</b>（🧑‍🏫）：</p>
+<ul>
+<li>他聪明绝顶，什么都会</li>
+<li>但每次见你，他<b>什么都不记得</b>，忘了上次聊过什么</li>
+<li>所以每次都要给他递一张<b>"小抄"（Context）</b>，他看了小抄才能回答你</li>
+</ul>
+<p class="big">这张"小抄"里写什么、怎么写，就是"上下文工程"！</p>
+</div>
+
+<div class="diagram">  你提问 ──┐
+                    ├──> 📄 组装一张小抄（Context）──> 🧑‍🏫 AI 专家看完 ──> 💬 回答你
+  之前的记忆 ──┘</div>
+
+<!-- ===================== 2 ===================== -->
+<h2>二、小白的聊天 vs 企业级 Agent，差别在哪？</h2>
+<div class="box">
+<p>普通聊天机器人：小抄上只有<b>一个问题</b>，很轻。</p>
+<p>但真正的企业 Agent（比如帮你设计订单系统的 AI），每次要同时带：</p>
+</div>
+<div class="flow">
+<span class="node">👤 用户请求</span><span class="arrow">+</span>
+<span class="node">💬 对话历史</span><span class="arrow">+</span>
+<span class="node">❤️ 用户偏好</span><span class="arrow">+</span>
+<span class="node">📋 任务状态</span><span class="arrow">+</span>
+<span class="node">🔧 工具记录</span><span class="arrow">+</span>
+<span class="node">🗄️ 数据库查询</span><span class="arrow">+</span>
+<span class="node">📚 RAG检索</span><span class="arrow">+</span>
+<span class="node">⚠️ 安全规则</span><span class="arrow">…</span>
+</div>
+<div class="box warn">
+<p>📦 结果：小抄越叠越厚，变成一个巨大的<b>"上下文包"</b>。</p>
+<p>而 AI 的脑子（Context Window）是<b>有限的</b>，塞太多它会"消化不良"！</p>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>三、为什么"塞得多"反而更笨？</h2>
+<div class="box warn">
+<p>研究发现一个搞笑又扎心的现象：<span class="big">Lost in the Middle（迷失在中间）</span></p>
+<p>把一份重要资料放在小抄的<b>正中间</b>，AI 经常会<b>视而不见</b>！</p>
+<p>它只对<b>开头</b>和<b>结尾</b>的信息比较敏感。</p>
+</div>
+<div class="diagram">小抄内容： [开头✅记得牢] [中间❌经常忘] [结尾✅记得牢]
+              ↑
+        重要信息放中间 = 白写！</div>
+<div class="box tip">
+<p>💡 所以：上下文不是越多越好，是<b>越准越好</b>。就像考试带小抄，带 100 页反而找不到答案，带 1 页精炼的重点才能拿分。</p>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2>四、核心思想：把小抄"分层整理"</h2>
+<p>文章把上下文分成了三层，就像整理一个背包：</p>
+<table>
+<tr><th>层</th><th>是什么</th><th>生活比喻</th></tr>
+<tr><td>🧊 静态层<br>(Immutable)</td><td>系统规则、工具定义、安全策略</td><td>你的<b>身份证</b>——很久不变</td></tr>
+<tr><td>📓 短期记忆<br>(Short-Term)</td><td>最近几轮对话</td><td><b>便签纸</b>——记录最近聊的</td></tr>
+<tr><td>💎 长期记忆<br>(Long-Term)</td><td>用户偏好、重要决策</td><td><b>日记本</b>——只记重要的</td></tr>
+</table>
+
+<div class="box tip">
+<p>⚡ 还有个隐藏好处：把<b>不变的内容放前面</b>，AI 平台能"缓存"它们，下次直接复用，<b>省钱又提速</b>（Prompt Cache）。</p>
+</div>
+
+<!-- ===================== 5 ===================== -->
+<h2>五、Working Memory：Agent 的"任务进度表"</h2>
+<div class="box">
+<p>与其保存 100 轮聊天记录，不如让 Agent 维护一张<b>结构化的进度表</b>：</p>
+</div>
+<div class="diagram">❌ 错误做法：让聊天记录当数据库
+   （翻 100 条记录才知道"数据库用啥"）
+
+✅ 正确做法：维护一张状态表
+   ┌────────────────────────┐
+   │ 任务：设计订单系统        │
+   │ 数据库：MySQL            │
+   │ 后端：Go                 │
+   │ 支付：微信、支付宝        │
+   │ 进度：正在设计支付模块    │
+   └────────────────────────┘</div>
+<p>一眼看懂，比读几十轮对话<b>稳定、便宜、清晰</b>。</p>
+
+<!-- ===================== 6 ===================== -->
+<h2>六、长期记忆：别什么都存，也别什么都不存</h2>
+<p>每条信息先打个分，决定要不要存：</p>
+<div class="diagram">Score = 重要性 × 新鲜度 × 相关性
+
+例子：用户说"我永远只用 PostgreSQL"
+  重要性 0.9 × 新鲜度 0.8 × 相关性 0.95 = 0.684 ✅ 值得记
+
+用户说"今天天气不错啊"
+  重要性 0.1 × ... = 很低 ❌ 直接丢</div>
+
+<!-- ===================== 7 ===================== -->
+<h2>七、RAG 检索：不是"找到就塞"</h2>
+<div class="box bad">
+<p>❌ 常见错误：搜到 20 个文档 × 每个 1500 Token = 30,000 Token 全塞给 AI</p>
+</div>
+<div class="box good">
+<p>✅ 正确做法：检索 → <b>筛选</b> → <b>排序</b> → 只取最有用的 Top-N</p>
+</div>
+<p>给每条候选信息打分：</p>
+<div class="diagram">总分 = 相关性×0.50 + 可信度×0.20 + 时效性×0.15 + 质量×0.15
+
+然后按分数从高到低排队 → 只装前几名进小抄</div>
+
+<!-- ===================== 8 ===================== -->
+<h2>八、上下文压缩：四种"给小抄瘦身"的方法</h2>
+<table>
+<tr><th>方法</th><th>怎么做</th><th>比喻</th><th>缺点</th></tr>
+<tr><td>✂️ 简单截断</td><td>只保留最近 20 轮</td><td>撕掉旧页</td><td>早期重要决定会丢</td></tr>
+<tr><td>📝 摘要</td><td>把长对话总结成几百 Token</td><td>画重点</td><td>可能漏掉关键信息</td></tr>
+<tr><td>🗂️ 状态化</td><td>提取成结构化 State JSON</td><td>做成进度表</td><td>需要设计 schema</td></tr>
+<tr><td>🔧 工具结果压缩</td><td>给每个工具限 Token 额度</td><td>摘要报告</td><td>需额外处理</td></tr>
+</table>
+
+<h3>举例：截断的坑</h3>
+<div class="box bad">
+<p>用户第 2 轮说："数据库必须用 PostgreSQL！"</p>
+<p>到第 40 轮时，这条消息早被截掉了 → Agent 推荐你用 MySQL 😱</p>
+</div>
+
+<h3>举例：工具结果压缩</h3>
+<div class="diagram">❌ 数据库查到 10000 行订单 → 全塞给 AI → 💥
+
+✅ 处理后只给 AI：
+   总数: 10000
+   已支付: 7820 | 待支付: 1210 | 已取消: 970
+   最近一单: #10001 ¥299</div>
+
+<!-- ===================== 9 ===================== -->
+<h2>九、Token Budget：给小抄做"预算规划"</h2>
+<p>假设模型有 128K 窗口，不等于 128K 全能用：</p>
+<div class="diagram">总窗口 128K
+ ├── 系统 Prompt      6K
+ ├── 工具定义        12K
+ ├── 记忆             8K
+ ├── 历史对话        20K
+ ├── RAG             30K
+ ├── 输出预留        16K
+ ├── 安全余量        10K
+ └─────────────────────
+   实际可用 ≈ 26K</div>
+<div class="box tip">💡 类比：工资 12800，扣掉房租水电储蓄，真正能花的零花只有 2600。</div>
+
+<h3>压缩触发时机（像汽车油表）</h3>
+<table>
+<tr><th>使用率</th><th>动作</th><th>比喻</th></tr>
+<tr><td>&lt; 60%</td><td>正常跑</td><td>油量充足 🟢</td></tr>
+<tr><td>60~75%</td><td>砍低价值内容</td><td>关空调省油 🟡</td></tr>
+<tr><td>75~85%</td><td>摘要历史+压工具结果</td><td>开始找加油站 🟠</td></tr>
+<tr><td>&gt; 85%</td><td>强制压缩！</td><td>立刻加油 🔴</td></tr>
+</table>
+
+<!-- ===================== 10 ===================== -->
+<h2>十、Compaction：不是"删历史"，是"重新编码"</h2>
+<div class="diagram">100 轮对话
+   ↓ 提取
+ ┌──────────────────────────┐
+ │ 事实 ✅ 决策 ✅ 约束 ✅    │ ← P0 绝不能丢
+ │ 任务状态 ✅               │
+ │ 工具结果摘要 ✅            │
+ │ 未完成事项 ✅              │
+ │ 寒暄 ❌ 重复 ❌            │ ← P3 直接删
+ └──────────────────────────┘
+   ↓
+ 20 轮高价值上下文</div>
+<p>信息分四级保护：</p>
+<table>
+<tr><th>等级</th><th>内容</th><th>策略</th></tr>
+<tr><td>P0 🔒</td><td>业务约束、技术选型、任务状态</td><td>永久保存</td></tr>
+<tr><td>P1</td><td>重要工具结果</td><td>摘要保存</td></tr>
+<tr><td>P2</td><td>普通对话</td><td>可压缩</td></tr>
+<tr><td>P3</td><td>寒暄、重复</td><td>删除</td></tr>
+</table>
+
+<!-- ===================== 11 ===================== -->
+<h2>十一、多 Agent：别"全量转发"</h2>
+<div class="box bad">
+<p>❌ Agent A 把自己全部思考过程塞给 Agent B：贵 + 信息污染</p>
+</div>
+<div class="box good">
+<p>✅ 只交接"结论 + 依据 + 约束 + 未解决问题"（结构化交接单）</p>
+</div>
+<div class="diagram">❌  A[全部Context 10K] ──> B ──> C   （层层膨胀 💥）
+
+✅  A ──[结论文档 500 Token]──> B ──[结论文档]──> C ✨</div>
+
+<!-- ===================== 12 ===================== -->
+<h2>十二、Event Sourcing：给 Agent 记"大事记"</h2>
+<div class="diagram">📜 大事记（事件流）：
+  任务创建 ──> 选定MySQL ──> 选定微信支付 ──> 架构完成 ──> ...
+
+任何时候，都能从大事记"回放"出 Agent 的完整状态。
+（就像游戏存档：随时读档、回放、审计）🎮</div>
+<p>适用于：长任务、多 Agent 协作、故障恢复、审计、Debug。</p>
+
+<!-- ===================== 13 ===================== -->
+<h2>十三、Prompt Cache：省钱的排列顺序</h2>
+<div class="diagram">✅ 正确排列（稳定在前，动态在后）：
+  [不变] 系统 + 工具 + 业务规则 + 静态知识
+  [变]   记忆 + 任务状态 + RAG + 工具结果
+  [变]   用户问题
+
+  ──> 不变部分被缓存，每次只付"变化部分"的钱 💰</div>
+
+<!-- ===================== 14 ===================== -->
+<h2>十四、可观测性：知道 AI 到底"看"了什么</h2>
+<p>出问题时（"Agent 怎么忘了我说的话？"），日志要能回答：</p>
+<div class="diagram">本次输入多少 Token？ 缓存命中多少？
+历史占多少？ RAG 占多少？
+哪个环节被压缩了？ 压缩前后差多少？</div>
+
+<!-- ===================== 15 ===================== -->
+<h2>十五、五个常见反模式（避坑清单）</h2>
+<table>
+<tr><th>❌ 反模式</th><th>后果</th><th>✅ 正确做法</th></tr>
+<tr><td>全部聊天记录都发</td><td>贵、慢、噪音多</td><td>分层，只发有价值的</td></tr>
+<tr><td>RAG 结果全塞</td><td>Context 爆炸</td><td>检索系统先过滤</td></tr>
+<tr><td>只存 Summary 不存原始事实</td><td>有损，关键信息丢失</td><td>事实库 + 摘要并存</td></tr>
+<tr><td>工具返回巨大文本</td><td>单次调用吞掉窗口</td><td>先结构化处理再给 AI</td></tr>
+<tr><td>没有 Token Budget</td><td>迟早失控</td><td>每个模块都有额度</td></tr>
+</table>
+
+<!-- ===================== 16 ===================== -->
+<h2>十六、企业落地四步走</h2>
+<div class="flow">
+<span class="node">阶段1<br>基础Context<br>防失控</span><span class="arrow">→</span>
+<span class="node">阶段2<br>+记忆+状态<br>不再靠聊天记录</span><span class="arrow">→</span>
+<span class="node">阶段3<br>+检索+压缩<br>提升信息密度</span><span class="arrow">→</span>
+<span class="node ok">阶段4<br>Context Runtime<br>独立基础设施</span>
+</div>
+
+<!-- ===================== 17 ===================== -->
+<h2>十七、一句话总结</h2>
+<div class="box tip">
+<p class="big">长上下文解决"能装多少"；上下文工程解决"该装什么"。</p>
+<p>核心公式：</p>
+<p class="big" style="font-size:1.05em">Agent 智能 ≈ 模型能力 × 上下文质量 × 状态一致性</p>
+<p>模型决定上限，上下文决定模型能发挥几成。</p>
+</div>
+
+<div class="diagram">不是保存所有信息   → 而是保存重要信息
+不是检索所有文档   → 而是检索相关文档
+不是发送所有结果   → 而是发送有效结果
+不是无限扩大窗口   → 而是管理 Token 预算
+不是简单删除历史   → 而是结构化重构（Compaction）</div>
+
+</div>
+</body>
+</html>
